@@ -152,7 +152,8 @@ class DMX_GDTF:
                 os.makedirs(sequence_path)
             idx = 1
             first = None
-            for slot in wheel.wheel_slots:
+            slot_numbers = []  # wheel slot (from 1) of each extracted image
+            for slot_number, slot in enumerate(wheel.wheel_slots, start=1):
                 if not slot.media_file_name.name:
                     continue
 
@@ -168,11 +169,13 @@ class DMX_GDTF:
                     DMX_Log.log.info("Only 255 gobos are supported at the moment")
                     break
                 count = idx
+                slot_numbers.append(slot_number)
                 idx += 1
 
             if first:
                 sequence = bpy.data.images.load(first)
                 sequence["count"] = count
+                sequence["slots"] = slot_numbers
                 sequence["attribute"] = attribute_name
                 sequence["wheel"] = wheel.name
                 result.append(sequence)

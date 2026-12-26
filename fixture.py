@@ -2385,7 +2385,8 @@ class DMX_Fixture(PropertyGroup):
             self.hide_gobo([n], current_frame=current_frame)
             return
 
-        if gobo[0] == 1:
+        gobo_index = self._gobo_image_index(gobo[0], n)
+        if gobo_index is None:
             self.hide_gobo([n], current_frame=current_frame)
             return
 
@@ -2396,7 +2397,6 @@ class DMX_Fixture(PropertyGroup):
 
         DMX_Log.log.debug(("update gobo", gobo, n))
         self.hide_gobo([n], False, current_frame=current_frame)
-        gobo_index = gobo[0] - 2  # 1 is empty, 2 is first, we start from 0...
         self.set_gobo_slot(n, gobo_index, current_frame=current_frame)
         if gobo[1] is not None:
             self.set_gobo_indexing(gobo[1], n, current_frame=current_frame)
@@ -2805,11 +2805,20 @@ class DMX_Fixture(PropertyGroup):
         size = light_obj.data.get("beam_radius", 0.01)
         light_obj.data.shadow_soft_size = size
 
-    def _is_gobo_slot_active(self, slot):
-        if slot is None:
-            return False
-        # Slot 1 is the open slot. Any later slot is an actual gobo.
-        return slot > 1
+    def _gobo_image_index(self, slot, n):
+        """Index of the image in this wheel slot, or None if the slot is open."""
+        if slot is None or f"Gobo{n}" not in self.images:
+            return None
+        image = self.images[f"Gobo{n}"].image
+        slots = image.get("slots") if image else None
+        if slots is None:
+            # Fixture from an older file: slot 1 is assumed to be open
+            return slot - 2 if slot > 1 else None
+        slots = list(slots)
+        return slots.index(slot) if slot in slots else None
+
+    def _is_gobo_slot_active(self, slot, n):
+        return self._gobo_image_index(slot, n) is not None
 
     def _is_iris_active(self, iris):
         if iris is None:
@@ -2825,8 +2834,8 @@ class DMX_Fixture(PropertyGroup):
     def hide_gobo_geometry(self, gobo1, gobo2, iris, current_frame=None):
         hide = not any(
             (
-                self._is_gobo_slot_active(gobo1[0]),
-                self._is_gobo_slot_active(gobo2[0]),
+                self._is_gobo_slot_active(gobo1[0], 1),
+                self._is_gobo_slot_active(gobo2[0], 2),
                 self._is_iris_active(iris),
             )
         )

@@ -120,7 +120,7 @@ class DMX_Data:
     def get(universe, addr, n):
         if universe >= len(DMX_Data._universes):
             return bytearray([0] * n)
-        if addr + n > 512:
+        if addr + n - 1 > 512:
             return bytearray([0] * n)
         return DMX_Data._universes[universe][addr - 1 : addr + n - 1]
 
